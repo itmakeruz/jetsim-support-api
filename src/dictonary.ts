@@ -4,18 +4,19 @@ export const download_description = {
   ru: '🔗* Ссылка для скачивания приложения*',
   en: '🔗 *Link to download the application*',
 };
-export const channel = ['💬 Contact us', '💬 Связаться с нами', '💬 Biz bilan bogʻlanish'];
+export const channel = ['📢 Channel & contacts', '📢 Канал и контакты', '💬 Contact us', '💬 Связаться с нами', '💬 Biz bilan bogʻlanish'];
 export const channel_description = {
-  uz: '💬 *Savolingiz boʻlsa — operatorga yozing. Yangiliklar esa kanalimizda*',
-  ru: '💬 *Есть вопрос — напишите оператору. Новости публикуем в канале*',
-  en: '💬 *Have a question — message our operator. News go to our channel*',
+  uz: '📢 *Yangiliklar va aksiyalar — kanalimizda.*\n\n💬 Buyurtma bo‘yicha yordam kerak bo‘lsa, pastdagi menyudan *✍️ Operatorga yozish* tugmasini bosing.',
+  ru: '📢 *Новости и акции — в нашем канале.*\n\n💬 Нужна помощь с заказом? Нажмите *✍️ Написать оператору* в меню внизу — ответим прямо в этом чате.',
+  en: '📢 *News and offers are in our channel.*\n\n💬 Need help with an order? Tap *✍️ Contact operator* in the menu below — we will reply right here in this chat.',
 };
 export const home_txt = { uz: '🏠 Bosh saxifa', ru: '🏠 Домашняя страница', en: '🏠 Home page' };
-export const contact = ['📞 Aloqa', '📞 Contact', '📞 Контакты'];
+// Старые подписи оставлены: у пользователей может висеть прежняя клавиатура
+export const contact = ['✍️ Contact operator', '✍️ Написать оператору', '📞 Aloqa', '📞 Contact', '📞 Контакты'];
 export const tickets_txt = {
-  uz: '*Mavzulardan birini tanlang *👇\n\n🔸- _mavzuni davom etish\n🔹- yangi mavzu ochish_',
-  ru: '*Выберите одну из тем* 👇\n\n🔸- продолжить тикет\n🔹- открыть новый тикет',
-  en: '*Choose one of the topics *👇\n\n🔸- _continue ticket\n🔹- open a new ticket_',
+  uz: '*1-qadam. Murojaat mavzusini tanlang* 👇\n\n🔸 — ochiq murojaatni davom ettirish\n🔹 — yangi murojaat ochish',
+  ru: '*Шаг 1 из 2. Выберите тему обращения* 👇\n\n🔸 — продолжить уже открытое обращение\n🔹 — открыть новое обращение',
+  en: '*Step 1 of 2. Choose the topic of your request* 👇\n\n🔸 — continue an open request\n🔹 — open a new request',
 };
 export const answer_txt = {
   uz: 'Yaxshi savolingizni batafsil yozing',
@@ -24,9 +25,9 @@ export const answer_txt = {
 };
 // Новое обращение: сразу просим номер заказа, чтобы оператор мог помочь быстрее
 export const answer_order_txt = {
-  uz: 'Buyurtmangiz bo‘yicha yordam berishimiz uchun *buyurtma raqamini* yozing va savolingizni batafsil bayon qiling.',
-  ru: 'Чтобы мы могли помочь с вашим заказом, напишите *номер заказа* и подробно опишите вопрос.',
-  en: 'So we can help with your order, please send your *order number* and describe your question in detail.',
+  uz: '*2-qadam. Bitta xabar bilan yozing:*\n1️⃣ buyurtma raqami\n2️⃣ savolingiz\n\nMasalan: _Buyurtma 12345 — QR kod kelmadi_\n\nOperator shu chatda javob beradi.',
+  ru: '*Шаг 2 из 2. Напишите одним сообщением:*\n1️⃣ номер заказа\n2️⃣ ваш вопрос\n\nНапример: _Заказ 12345 — не пришёл QR-код_\n\nОператор ответит вам прямо в этом чате.',
+  en: '*Step 2 of 2. Send in one message:*\n1️⃣ your order number\n2️⃣ your question\n\nExample: _Order 12345 — QR code did not arrive_\n\nAn operator will reply right here in this chat.',
 };
 export const success_txt = {
   uz: 'Qabul qilindi operator javobini kuting',
@@ -83,9 +84,9 @@ export const _user_blocked = {
   en: 'The user blocked the bot',
 };
 export const else_message = {
-  uz: "Xurmatli mijoz agar savolingiz bo'lsa *📞 Aloqa* tugmasini bosing",
-  ru: 'Уважаемый покупатель, если у вас есть вопросы, нажмите кнопку *📞 Контакты*',
-  en: 'Dear customer, if you have any questions, please click the *📞 Contact* button.',
+  uz: "Xurmatli mijoz, savolingiz bo'lsa pastdagi menyudan *✍️ Operatorga yozish* tugmasini bosing",
+  ru: 'Уважаемый покупатель, если у вас есть вопрос, нажмите кнопку *✍️ Написать оператору* в меню внизу',
+  en: 'Dear customer, if you have a question, tap *✍️ Contact operator* in the menu below.',
 };
 export const proccess = { uz: 'Jarayonda', ru: 'В обработке', en: 'In process' };
 export const error = { uz: 'Xatolik', ru: 'Ошибка', en: 'Error' };

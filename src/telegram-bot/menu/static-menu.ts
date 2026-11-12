@@ -10,15 +10,15 @@ const button = (btn: ButtonType, lang?) => {
         en: {
           resize_keyboard: true,
           keyboard: [
-            [{ text: '📲 Download application' }, { text: '📞 Contact', request_contact: true }],
-            [{ text: '💬 Contact us' }, { text: '🌐 Language' }],
+            [{ text: '📲 Download application' }, { text: '✍️ Contact operator', request_contact: true }],
+            [{ text: '📢 Channel & contacts' }, { text: '🌐 Language' }],
           ],
         },
         ru: {
           resize_keyboard: true,
           keyboard: [
-            [{ text: '📲 Скачать приложение' }, { text: '📞 Контакты', request_contact: true }],
-            [{ text: '💬 Связаться с нами' }, { text: '🌐 Язык' }],
+            [{ text: '📲 Скачать приложение' }, { text: '✍️ Написать оператору', request_contact: true }],
+            [{ text: '📢 Канал и контакты' }, { text: '🌐 Язык' }],
           ],
         },
       };
@@ -31,15 +31,15 @@ const button = (btn: ButtonType, lang?) => {
         en: {
           resize_keyboard: true,
           keyboard: [
-            [{ text: '📲 Download application' }, { text: '📞 Contact' }],
-            [{ text: '💬 Contact us' }, { text: '🌐 Language' }],
+            [{ text: '📲 Download application' }, { text: '✍️ Contact operator' }],
+            [{ text: '📢 Channel & contacts' }, { text: '🌐 Language' }],
           ],
         },
         ru: {
           resize_keyboard: true,
           keyboard: [
-            [{ text: '📲 Скачать приложение' }, { text: '📞 Контакты' }],
-            [{ text: '💬 Связаться с нами' }, { text: '🌐 Язык' }],
+            [{ text: '📲 Скачать приложение' }, { text: '✍️ Написать оператору' }],
+            [{ text: '📢 Канал и контакты' }, { text: '🌐 Язык' }],
           ],
         },
       };
@@ -78,7 +78,7 @@ const button = (btn: ButtonType, lang?) => {
       // Оператор первым: из канала клиенту некуда написать, он просто уходит
       let channel_link: TelegramBot.InlineKeyboardMarkup = {
         inline_keyboard: [
-          [{ text: '✍️ Написать нам', url: 'https://t.me/Operator1jet' }],
+          [{ text: '👤 Оператор в Telegram (личные сообщения)', url: 'https://t.me/Operator1jet' }],
           [{ text: '📢 Наш канал', url: 'https://t.me/jetsimru' }],
         ],
       };
