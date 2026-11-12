@@ -9,6 +9,7 @@ import {
   download,
   download_description,
   else_message,
+  home_txt,
   success_txt,
   tickets_txt,
 } from '../../dictonary';
@@ -57,7 +58,13 @@ export class MessageTextHandler {
     console.log(user);
 
     let action: actionModel = Object(user?.action);
-    if (text == '/start') {
+    // Язык уже выбран — не спрашиваем снова (сменить можно командой /language)
+    if (text == '/start' && user && ['ru', 'en'].includes(user.lang)) {
+      return bot.sendMessage(chat_id, home_txt[user.lang], {
+        parse_mode: 'Markdown',
+        reply_markup: button(user.phone_number ? 'home2' : 'home', user.lang),
+      });
+    } else if (text == '/start' || text == '/language' || text == '🌐 Язык' || text == '🌐 Language') {
       console.log(text);
 
       if (!user) this.createUser(bot, msg);

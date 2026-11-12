@@ -11,14 +11,14 @@ const button = (btn: ButtonType, lang?) => {
           resize_keyboard: true,
           keyboard: [
             [{ text: '📲 Download application' }, { text: '📞 Contact', request_contact: true }],
-            [{ text: '💬 Contact us' }],
+            [{ text: '💬 Contact us' }, { text: '🌐 Language' }],
           ],
         },
         ru: {
           resize_keyboard: true,
           keyboard: [
             [{ text: '📲 Скачать приложение' }, { text: '📞 Контакты', request_contact: true }],
-            [{ text: '💬 Связаться с нами' }],
+            [{ text: '💬 Связаться с нами' }, { text: '🌐 Язык' }],
           ],
         },
       };
@@ -32,14 +32,14 @@ const button = (btn: ButtonType, lang?) => {
           resize_keyboard: true,
           keyboard: [
             [{ text: '📲 Download application' }, { text: '📞 Contact' }],
-            [{ text: '💬 Contact us' }],
+            [{ text: '💬 Contact us' }, { text: '🌐 Language' }],
           ],
         },
         ru: {
           resize_keyboard: true,
           keyboard: [
             [{ text: '📲 Скачать приложение' }, { text: '📞 Контакты' }],
-            [{ text: '💬 Связаться с нами' }],
+            [{ text: '💬 Связаться с нами' }, { text: '🌐 Язык' }],
           ],
         },
       };

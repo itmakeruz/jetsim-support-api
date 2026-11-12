@@ -22,6 +22,12 @@ export const answer_txt = {
   ru: 'Напишите свой хороший вопрос подробно',
   en: 'Write your good question in detail',
 };
+// Новое обращение: сразу просим номер заказа, чтобы оператор мог помочь быстрее
+export const answer_order_txt = {
+  uz: 'Buyurtmangiz bo‘yicha yordam berishimiz uchun *buyurtma raqamini* yozing va savolingizni batafsil bayon qiling.',
+  ru: 'Чтобы мы могли помочь с вашим заказом, напишите *номер заказа* и подробно опишите вопрос.',
+  en: 'So we can help with your order, please send your *order number* and describe your question in detail.',
+};
 export const success_txt = {
   uz: 'Qabul qilindi operator javobini kuting',
   ru: 'Получил, дождитесь ответа оператора',

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import * as TelegramBotAPI from 'node-telegram-bot-api';
 import { button } from '../menu/static-menu';
 import { PrismaService } from 'src/prisma/prisma.service';
-import { answer_txt, home_txt } from '../../dictonary';
+import { answer_order_txt, answer_txt, home_txt } from '../../dictonary';
 import { actionModel } from './dto/actionModel';
 
 @Injectable()
@@ -28,7 +28,13 @@ export class CallbackQueryHandler {
         data: { action: Object(action) },
       });
       bot.deleteMessage(chat_id, msg.message.message_id);
-      bot.sendMessage(chat_id, answer_txt[updateUser.lang || 'uz'], { reply_markup: button('home2', updateUser.lang) });
+      const lang = updateUser.lang || 'uz';
+      // category_id вида '_<id>' — продолжение существующего тикета, номер заказа там уже не нужен
+      const isNewTicket = !String(action.category_id).startsWith('_');
+      bot.sendMessage(chat_id, isNewTicket ? answer_order_txt[lang] : answer_txt[lang], {
+        parse_mode: isNewTicket ? 'Markdown' : undefined,
+        reply_markup: button('home2', updateUser.lang),
+      });
     }
   }
 }
