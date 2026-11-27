@@ -1,3 +1,5 @@
+import { secureEmit } from '../security/socket-delivery';
+import { NotFoundException } from '@nestjs/common';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import {
   FilterType,
@@ -70,7 +72,7 @@ export class OperatorService {
   async getUsers(data: UserQueryDto, user: OperatorRequest, lang): Promise<UsersResponse> {
     const { page, size, search } = data;
     const usersWhere = {
-      NOT: { tickets: { none: {} } },
+      tickets: { some: user.role === 'SUPER_ADMIN' ? {} : { operator_id: user.user_id } },
       ...(search ? { name: { contains: search, mode: 'insensitive' as const } } : {}),
     };
     let usersCount = await this.prisma.users.count({ where: usersWhere });
@@ -85,7 +87,7 @@ export class OperatorService {
         phone_number: true,
         is_online: true,
         updated_at: true,
-        messages: { orderBy: { created_at: 'desc' }, take: 1 },
+        messages: { where: user.role === 'SUPER_ADMIN' ? {} : { tickets: { operator_id: user.user_id } }, orderBy: { created_at: 'desc' }, take: 1 },
       },
       orderBy: { updated_at: 'desc' },
       skip: page == '1' ? +page - 1 : (+page - 1) * +size,
@@ -97,7 +99,7 @@ export class OperatorService {
 
     let userIds = operator_config?.selected_users?.map((el) => Number(el)) ?? [];
     let selectedUsers = await this.prisma.users.findMany({
-      where: { id: { in: userIds } },
+      where: { ...usersWhere, id: { in: userIds } },
       select: {
         id: true,
         chat_id: true,
@@ -106,7 +108,7 @@ export class OperatorService {
         phone_number: true,
         is_online: true,
         updated_at: true,
-        messages: { orderBy: { created_at: 'desc' }, take: 1 },
+        messages: { where: user.role === 'SUPER_ADMIN' ? {} : { tickets: { operator_id: user.user_id } }, orderBy: { created_at: 'desc' }, take: 1 },
       },
       orderBy: { updated_at: 'desc' },
     });
@@ -160,6 +162,7 @@ export class OperatorService {
 
   async getUserByIdTickets(query: UserParamDto, user: OperatorRequest, lang): Promise<TicketResponseModel> {
     let queryTickets = [];
+    const visible = user.role === 'SUPER_ADMIN' ? {} : { OR: [{ operator_id: user.user_id }, { operator_id: null }] };
     let page = Number(query.page) || 1;
     let size = Number(query.size) || 1000;
     let totalElements = 0;
@@ -167,8 +170,10 @@ export class OperatorService {
     if (!query) {
       let [tickets, count] = await Promise.all([
         this.prisma.tickets.findMany({
+          where: visible,
           select: {
             id: true,
+            operator_id: true,
             created_at: true,
             categories: true,
             user: {
@@ -180,6 +185,7 @@ export class OperatorService {
               },
             },
             messages: {
+              where: user.role === 'SUPER_ADMIN' ? {} : { tickets: { operator_id: user.user_id } },
               orderBy: {
                 created_at: 'desc',
               },
@@ -187,11 +193,11 @@ export class OperatorService {
             updated_at: true,
             status: true,
             request_close: true,
-            operator: true,
+            operator: { select: { id: true, first_name: true } },
             last_request_user: true,
           },
         }),
-        this.prisma.tickets.count(),
+        this.prisma.tickets.count({ where: visible }),
       ]);
       queryTickets = tickets;
       totalElements = count;
@@ -210,6 +216,7 @@ export class OperatorService {
       let day = query.day;
 
       let filter: FilterType = { deleted: false };
+
       if (ids?.length) filter.user_id = { in: ids };
       if (statuses?.length) filter.status = { in: statuses };
       if (statuses?.includes(StatusTypes.MYTICKET)) {
@@ -250,19 +257,20 @@ export class OperatorService {
           }
         : undefined;
       let [count, tickets] = await Promise.all([
-        this.prisma.tickets.count({ where: { AND: [filter, ...(searchFilter ? [searchFilter] : [])] } }),
+        this.prisma.tickets.count({ where: { AND: [visible, filter, ...(searchFilter ? [searchFilter] : [])] } }),
         this.prisma.tickets.findMany({
-          where: { AND: [filter, ...(searchFilter ? [searchFilter] : [])] },
+          where: { AND: [visible, filter, ...(searchFilter ? [searchFilter] : [])] },
           select: {
             id: true,
+            operator_id: true,
             created_at: true,
             categories: true,
             user: { select: { id: true, name: true, is_online: true, photo: true } },
-            messages: { orderBy: { created_at: 'desc' } },
+            messages: { where: user.role === 'SUPER_ADMIN' ? {} : { tickets: { operator_id: user.user_id } }, orderBy: { created_at: 'desc' } },
             updated_at: true,
             status: true,
             request_close: true,
-            operator: true,
+            operator: { select: { id: true, first_name: true } },
             last_request_user: true,
           },
         }),
@@ -280,12 +288,13 @@ export class OperatorService {
 
     let ticketData: Array<TicketModel> = [];
     queryTickets.forEach((ticket) => {
+      const unassigned = user.role !== 'SUPER_ADMIN' && ticket.operator_id === null;
       const latestMessageDate = this.getLatestTicketActivityDate(ticket);
       ticketData.push({
         id: ticket.id,
         subject: ticket.categories.name[lang],
-        user_name: ticket.user.name,
-        user_image: ticket.user.photo,
+        user_name: unassigned ? 'Новое обращение' : ticket.user.name,
+        user_image: unassigned ? null : ticket.user.photo,
         base_url: this.config.get('FILES_BASE_URL'),
         color: ticket.categories.color,
         last_message:
@@ -298,7 +307,7 @@ export class OperatorService {
                 content: Object(ticket.messages[0]?.message)?.content,
                 message_id: ticket.messages[0]?.id,
               },
-        user_id: ticket.user.id,
+        user_id: unassigned ? 0 : ticket.user.id,
         last_request_user: ticket.messages[0]?.is_answer === 0 ? ticket.user.name : ticket?.operator?.first_name || '',
         push: ticket.messages.filter((message) => message.is_ready === false && message.is_answer === 0).length,
         formatted_date: Helper.formatByMonthName(latestMessageDate, lang),
@@ -331,7 +340,21 @@ export class OperatorService {
     return;
   }
 
+  async claimTicket(id: number, principal: any) {
+    if (principal?.type !== 'operator') throw new NotFoundException('Ticket not found');
+    if (principal.role === 'SUPER_ADMIN') return { success: true };
+    const claimed = await this.prisma.tickets.updateMany({
+      where: { id, deleted: false, OR: [{ operator_id: null }, { operator_id: principal.user_id }] },
+      data: { operator_id: principal.user_id },
+    });
+    if (!claimed.count) throw new NotFoundException('Ticket not found');
+    return { success: true };
+  }
+
   async ticketChatsById(data: TicketIdDto, user: OperatorRequest, lang) {
+    const allowedTicket = await this.prisma.tickets.findFirst({ where: { id: Number(data.id), ...((user as any).role === 'SUPER_ADMIN' ? {} : { operator_id: user.user_id }) } });
+    if (!allowedTicket) throw new NotFoundException('Ticket not found');
+
     await this.prisma.messages.updateMany({
       where: { ticket_id: Number(data.id), is_ready: false },
       data: { is_ready: true },
@@ -361,7 +384,7 @@ export class OperatorService {
             status: true,
             request_close: true,
             updated_at: true,
-            messages: { orderBy: { created_at: 'desc' }, take: 1 },
+            messages: { where: user.role === 'SUPER_ADMIN' ? {} : { tickets: { operator_id: user.user_id } }, orderBy: { created_at: 'desc' }, take: 1 },
             categories: { select: { id: true, name: true, color: true } },
           },
         },
@@ -466,8 +489,8 @@ export class OperatorService {
       push: pushCount,
     };
 
-    this.socket.server.to(`operator:${user.user_id}`).emit(EmitTypes.UPDATEDUSER, userData);
-    this.socket.server.to(`operator:${user.user_id}`).emit(EmitTypes.UPDATETICKET, responseData.ticket);
+    secureEmit(this.socket.server, `operator:${user.user_id}`, EmitTypes.UPDATEDUSER, userData);
+    secureEmit(this.socket.server, `operator:${user.user_id}`, EmitTypes.UPDATETICKET, responseData.ticket);
     return responseData;
   }
 
@@ -588,6 +611,7 @@ export class OperatorService {
     });
 
     let tickets = await this.prisma.tickets.groupBy({
+      where: user.role === 'SUPER_ADMIN' ? {} : { operator_id: user.user_id },
       by: ['status', 'category_id'],
       _count: { _all: true },
       orderBy: { status: 'asc' },
@@ -693,6 +717,9 @@ export class OperatorService {
   }
 
   async closeTicket(param: TicketIdDto, user: OperatorRequest, lang = 'ru'): Promise<CloseTicketResponse> {
+    const allowedTicket = await this.prisma.tickets.findFirst({ where: { id: Number(param.id), ...((user as any).role === 'SUPER_ADMIN' ? {} : { operator_id: user.user_id }) } });
+    if (!allowedTicket) throw new NotFoundException('Ticket not found');
+
     await this.prisma.tickets.update({
       where: { id: Number(param.id) },
       data: { request_close: true },

@@ -1,6 +1,5 @@
 import { today, yesterday } from 'src/dictonary';
 import * as dotenv from 'dotenv';
-import * as Minio from 'minio';
 import axios from 'axios';
 import * as fs from 'fs';
 import * as path from 'path';

@@ -1,3 +1,4 @@
+import { secureEmit } from '../security/socket-delivery';
 import { Injectable } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { editMessageDto } from './dto/sendMessageDto';
@@ -61,20 +62,21 @@ export class EditMessage {
       content_type: message.content_type,
       is_ready: true,
     };
-    server.to(`user:${message.user.id}`).emit(EmitTypes.UPDATEMESSAGE, responseData);
-    if (message.operator_id) server.to(`operator:${message.operator_id}`).emit(EmitTypes.UPDATEMESSAGE, responseData);
+    secureEmit(server, `user:${message.user.id}`, EmitTypes.UPDATEMESSAGE, responseData);
+    if (message.operator_id) secureEmit(server, `operator:${message.operator_id}`, EmitTypes.UPDATEMESSAGE, responseData);
     return { ok: true, data: responseData };
   }
 
   private isAllowed(client: Socket, message: { is_answer: number; operator_id: number; user: { chat_id: string } }) {
     const actor = client['user'];
+    if (actor?.role === 'SUPER_ADMIN' && actor?.user_id) return true;
     if (actor?.user_id) return message.is_answer === 1 && message.operator_id === actor.user_id;
     return message.is_answer === 0 && Boolean(actor?.uuid) && message.user.chat_id === actor.uuid;
   }
 
   private emitError(server: Server, socketId: string, message: string) {
     const payload = { status: 403, error: 'Bad Request', message };
-    server.to(socketId).emit(EmitTypes.EXCEOPTION, payload);
+    secureEmit(server, socketId, EmitTypes.EXCEOPTION, payload);
     return { ok: false, error: payload };
   }
 }

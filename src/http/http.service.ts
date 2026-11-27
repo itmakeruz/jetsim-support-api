@@ -40,7 +40,7 @@ export class MyHttpService {
         ...response,
       };
     } catch (error) {
-      console.log(error);
+
 
       if (isAxiosError(error)) {
         return {
@@ -68,7 +68,7 @@ export class MyHttpService {
         ...response,
       };
     } catch (error) {
-      console.log('error', error);
+      console.warn('Upstream request failed');
       if (isAxiosError(error)) {
         return {
           error: true,

@@ -1,3 +1,6 @@
+import { AttachmentsController } from './security/attachments.controller';
+import { SecurityLimitsModule } from './security/rate-limit';
+import { BrowserSecurityModule } from './security/browser-sessions';
 import { Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -35,6 +38,8 @@ import { ExitChat } from './message-hendler/exit-chat';
 
 @Module({
   imports: [
+    SecurityLimitsModule,
+    BrowserSecurityModule,
     PrismaModule,
     MyHttpModule,
     JwtModule.register({
@@ -47,13 +52,6 @@ import { ExitChat } from './message-hendler/exit-chat';
     }),
     MessageHendlerModule,
     ReportModule,
-    ServeStaticModule.forRoot({
-      rootPath: join(process.cwd(), 'files'),
-      serveRoot: '/files',
-      serveStaticOptions: {
-        index: false,
-      },
-    }),
     DashboardModule,
   ],
   providers: [
@@ -74,7 +72,7 @@ import { ExitChat } from './message-hendler/exit-chat';
     AuthService,
     ExitChat,
   ],
-  controllers: [renderController, OperatorController, AuthController],
+  controllers: [AttachmentsController, renderController, OperatorController, AuthController],
 })
 export class AppModule {
   constructor(private prisma: PrismaService) {

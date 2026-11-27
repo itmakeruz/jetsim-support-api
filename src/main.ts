@@ -1,3 +1,4 @@
+import { AllExceptionFilter } from './middleware/exeption-middleware';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { HttpCode, ValidationPipe } from '@nestjs/common';
@@ -7,17 +8,17 @@ import * as basicAuth from 'express-basic-auth';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-  app.enableCors({ origin: '*', credentials: true });
+  app.getHttpAdapter().getInstance().set('trust proxy', 'loopback');
+  app.enableCors({ origin: (process.env.CORS_ORIGINS || 'https://support.jetsim.ru').split(','), credentials: true });
   app.setGlobalPrefix('chat');
+  app.useGlobalFilters(new AllExceptionFilter());
+  app.use((_req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin'); next(); });
 
   app.use(
     '/api/docs',
     basicAuth({
       challenge: true,
-      users: {
-        '1': '1',
-        'jetsim_support': 'jetsim_support',
-      },
+      users: { [process.env.DOCS_USER || 'disabled']: process.env.DOCS_PASS || require('crypto').randomBytes(32).toString('hex') },
     }),
   );
 

@@ -1,3 +1,4 @@
+import { secureEmit } from '../../security/socket-delivery';
 import { Injectable } from '@nestjs/common';
 import * as http from 'https';
 import * as TelegramBotAPI from 'node-telegram-bot-api';
@@ -55,7 +56,7 @@ export class MessageTextHandler {
     let user = await this.prisma.users.findUnique({
       where: { chat_id: chat_id.toString() },
     });
-    console.log(user);
+
 
     let action: actionModel = Object(user?.action);
     // Язык уже выбран — не спрашиваем снова (сменить можно командой /language)
@@ -65,7 +66,7 @@ export class MessageTextHandler {
         reply_markup: button(user.phone_number ? 'home2' : 'home', user.lang),
       });
     } else if (text == '/start' || text == '/language' || text == '🌐 Язык' || text == '🌐 Language') {
-      console.log(text);
+
 
       if (!user) this.createUser(bot, msg);
       return bot.sendMessage(
@@ -319,7 +320,7 @@ export class MessageTextHandler {
       is_ready: createdMessage.is_ready,
     };
     for (const operator of siwitchOperators) {
-      this.socket.server.to(operator.socket_id).emit(EmitTypes.NEWMESSAGE, responseData);
+      secureEmit(this.socket.server, operator.socket_id, EmitTypes.NEWMESSAGE, responseData);
     }
     this.TicketHelper.notification(this.socket.server, ticket_id);
     newMessage.content = contentType == ContentType.TEXT ? newMessage.content : contentType;
@@ -340,6 +341,6 @@ export class MessageTextHandler {
       ticket_id: ticket_id,
     };
 
-    this.socket.server.emit(EmitTypes.NOTIFICATION, responseUser);
+    secureEmit(this.socket.server, null, EmitTypes.NOTIFICATION, responseUser);
   }
 }

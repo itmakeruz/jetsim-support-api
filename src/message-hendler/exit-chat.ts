@@ -1,3 +1,4 @@
+import { secureEmit } from '../security/socket-delivery';
 import { Injectable } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { deleteMessageDto, editMessageDto, exitChatDto } from './dto/sendMessageDto';
@@ -19,6 +20,8 @@ export class ExitChat {
     const { ticket_id } = data;
     let user: OperatorRequest = client['user'];
 
+    if (!user?.user_id) return { ok: false };
+
     // updateMany вместо update: составной where у update роняет P2025, если у оператора
     // уже другой открытый тикет. Выход из чата не должен падать из-за этого.
     await this.prisma.operators.updateMany({
@@ -32,7 +35,7 @@ export class ExitChat {
       },
     });
 
-    server.to(client.id).emit(EmitTypes.EXITCHAT, { success: true });
+    secureEmit(server, client.id, EmitTypes.EXITCHAT, { success: true });
     return { ok: true };
   }
 }

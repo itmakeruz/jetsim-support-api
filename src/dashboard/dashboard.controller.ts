@@ -1,3 +1,5 @@
+import { UseGuards } from '@nestjs/common';
+import { AtGuard } from '../auth/auth.guard';
 import { Controller, Get, Post, Body, Patch, Param, Delete, ParseIntPipe } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { DashboardService } from './dashboard.service';
@@ -5,6 +7,7 @@ import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @ApiTags('Dashboard')
+@UseGuards(AtGuard)
 @Controller('dashboard')
 export class DashboardController {
   constructor(private readonly categoriesService: DashboardService) {}

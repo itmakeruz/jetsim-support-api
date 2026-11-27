@@ -1,3 +1,4 @@
+import { secureEmit } from '../security/socket-delivery';
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { SchedulerRegistry, Timeout } from '@nestjs/schedule';
 import { log } from 'console';
@@ -128,6 +129,6 @@ export class TasksService implements OnModuleInit {
       content_type: createdMessage.content_type,
       is_ready: createdMessage.is_ready,
     };
-    server.to(client.id).emit(EmitTypes.NEWMESSAGE, responseData);
+    secureEmit(server, client.id, EmitTypes.NEWMESSAGE, responseData);
   }
 }

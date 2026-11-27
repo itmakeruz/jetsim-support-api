@@ -1,3 +1,4 @@
+import { secureEmit } from '../security/socket-delivery';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Server, Socket } from 'socket.io';
@@ -38,7 +39,7 @@ export class OperatorMessageHendler {
       },
     });
     if (!ticket) return this.emitError(server, client.id, ticket_notfound[lang]);
-    if (ticket.operator_id !== null && ticket.operator_id !== operatorId) {
+    if (actor.role !== 'SUPER_ADMIN' && ticket.operator_id !== null && ticket.operator_id !== operatorId) {
       return this.emitError(server, client.id, ticket_opened_error[lang]);
     }
 
@@ -74,8 +75,8 @@ export class OperatorMessageHendler {
     const contentType = data.reply_message_id ? ContentType.REPLYTEXT : ContentType.TEXT;
     const createdMessage = await this.prisma.$transaction(async (tx) => {
       const claimed = await tx.tickets.updateMany({
-        where: { id: ticket.id, OR: [{ operator_id: null }, { operator_id: operatorId }] },
-        data: { operator_id: operatorId, status: StatusTypes.ANSWERED },
+        where: { id: ticket.id, deleted: false, ...(actor.role === 'SUPER_ADMIN' ? {} : { OR: [{ operator_id: null }, { operator_id: operatorId }] }) },
+        data: { ...(actor.role === 'SUPER_ADMIN' ? {} : { operator_id: operatorId }), status: StatusTypes.ANSWERED },
       });
       if (!claimed.count) return null;
 
@@ -164,18 +165,21 @@ export class OperatorMessageHendler {
       select: { id: true },
     });
     for (const operator of activeOperators) {
-      server.to(`operator:${operator.id}`).emit(EmitTypes.NOTIFICATION, notification);
+      secureEmit(server, `operator:${operator.id}`, EmitTypes.NOTIFICATION, notification);
     }
 
     await this.ticketHelper.notification(server, ticket.id);
-    server.to(`operator:${operatorId}`).emit(EmitTypes.NEWMESSAGE, responseData);
-    server.to(`user:${ticket.user_id}`).emit(EmitTypes.NEWMESSAGE, responseData);
+    secureEmit(server, `operator:${operatorId}`, EmitTypes.NEWMESSAGE, responseData);
+    if (ticket.operator_id && ticket.operator_id !== operatorId) {
+      secureEmit(server, `operator:${ticket.operator_id}`, EmitTypes.NEWMESSAGE, responseData);
+    }
+    secureEmit(server, `user:${ticket.user_id}`, EmitTypes.NEWMESSAGE, responseData);
     return { ok: true, data: responseData };
   }
 
   private emitError(server: Server, socketId: string, message: string) {
     const payload = { status: 403, error: 'Bad Request', message };
-    server.to(socketId).emit(EmitTypes.EXCEOPTION, payload);
+    secureEmit(server, socketId, EmitTypes.EXCEOPTION, payload);
     return { ok: false, error: payload };
   }
 }

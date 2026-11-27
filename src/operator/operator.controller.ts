@@ -91,6 +91,11 @@ export class OperatorController {
     return this.service.getUserByIdTickets(query, user, lang);
   }
 
+  @Post('ticket/:id/claim')
+  claimTicket(@Param() param: TicketIdDto, @Req() req: Request) {
+    return this.service.claimTicket(Number(param.id), req['user']);
+  }
+
   @Get('ticket/:id/chats')
   @ApiOkResponse({ type: ChatModel })
   @ApiBadRequestResponse({ type: BadRequestExceptionResponse })

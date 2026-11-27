@@ -1,3 +1,4 @@
+import { secureEmit } from '../security/socket-delivery';
 import { Injectable } from '@nestjs/common';
 import { Server } from 'socket.io';
 import { PrismaService } from 'src/prisma/prisma.service';
@@ -11,12 +12,12 @@ export class TicketHelper {
   async notification(server?: Server, ticket_id?: number, req_lang?: string) {
     let operators = await this.prisma.operators.findMany({
       where: { is_active: true },
-      select: { id: true, config: true, lang: true },
+      select: { id: true, config: true, lang: true, role: true },
     });
     for (const operator of operators) {
       let tickets = await this.prisma.tickets.findMany({
         where: {
-          AND: Object(operator?.config?.filters),
+          AND: [Object(operator?.config?.filters), ...(operator.role === 'SUPER_ADMIN' ? [] : [{ operator_id: operator.id }])],
         },
         select: {
           id: true,
@@ -55,7 +56,7 @@ export class TicketHelper {
             is_online: ticket.user.is_online,
             ticket_id: ticket_id,
           };
-          server.to(`operator:${operator.id}`).emit(EmitTypes.UPDATETICKET, response);
+          secureEmit(server, `operator:${operator.id}`, EmitTypes.UPDATETICKET, response);
         }
       }
     }

@@ -1,19 +1,20 @@
 import OpenAI from 'openai';
-import { sleep } from 'openai/core';
+const sleep = (milliseconds: number) => new Promise(resolve => setTimeout(resolve, milliseconds));
 import * as dotenv from 'dotenv';
 import { ConfigService } from '@nestjs/config';
 import { StatusTypes } from 'src/dto/types';
 import { error, proccess, success } from 'src/dictonary';
 
-const openai = new OpenAI();
+let client: OpenAI | undefined;
+function getOpenAI() { return client ??= new OpenAI(); }
 
-const assistant_id = dotenv.config().parsed.OPENAI_ASSISTANT_ID;
+const assistant_id = process.env.OPENAI_ASSISTANT_ID;
 
 export async function createChat(message: string) {
-  console.log('creaete chat', message);
+
 
   try {
-    let threads = await openai.beta.threads.create(
+    let threads = await getOpenAI().beta.threads.create(
       {
         messages: [
           {
@@ -29,22 +30,20 @@ export async function createChat(message: string) {
       },
     );
 
-    openai.beta.threads;
+    getOpenAI().beta.threads;
 
-    console.log('threads id', threads.id);
-    let run = await openai.beta.threads.runs.create(threads.id, { assistant_id });
+    let run = await getOpenAI().beta.threads.runs.create(threads.id, { assistant_id });
 
-    console.log('run id', run.id);
 
     while (['in_progress', 'queued'].includes(run.status)) {
-      run = await openai.beta.threads.runs.retrieve(threads.id, run.id);
-      console.log('Run status', run.status);
+      run = await getOpenAI().beta.threads.runs.retrieve(run.id, { thread_id: threads.id });
+
       await sleep(1000);
     }
 
     if (run.status != 'completed') return "So'rov bajarilmadi ilitmos qayta urinib ko'ring";
 
-    let response = await openai.beta.threads.messages.list(threads.id);
+    let response = await getOpenAI().beta.threads.messages.list(threads.id);
     let responsemessage = response.data[0].content[0].type == 'text' ? response.data[0].content[0].text.value : '';
     let resultmessage = '';
     if (response.data[0].content[0].type == 'text' && response.data[0].content[0].text.annotations.length > 0) {
@@ -59,7 +58,7 @@ export async function createChat(message: string) {
     // console.log("Response", response.data[0].content[0].type == "text" ? response.data[0].content[0].text.annotations : '');
     return resultmessage;
   } catch (error) {
-    console.log(error);
+
     return null;
   }
   // let chat = await openai.chat.completions.create({
@@ -75,19 +74,19 @@ export async function createChat(message: string) {
 }
 
 export async function createMessage(threadId: string, message: string, user_uuid: string) {
-  await openai.beta.threads.messages.create(threadId, {
+  await getOpenAI().beta.threads.messages.create(threadId, {
     role: 'user',
     content: message,
   });
 
-  let run = await openai.beta.threads.runs.create(threadId, { assistant_id });
+  let run = await getOpenAI().beta.threads.runs.create(threadId, { assistant_id });
 
   while (['in_progress', 'queued'].includes(run.status)) {
-    run = await openai.beta.threads.runs.retrieve(threadId, run.id);
-    console.log('Run status', run.status);
+    run = await getOpenAI().beta.threads.runs.retrieve(run.id, { thread_id: threadId });
+
     await sleep(1000);
   }
-  console.log(JSON.stringify(run));
+
 
   // if(run.status != 'completed') return 'So\'rov bajarilmadi ilitmos qayta urinib ko\'ring'
   if (run.status == 'requires_action') {
@@ -106,7 +105,7 @@ export async function createMessage(threadId: string, message: string, user_uuid
     return await toolOutputs(threadId, run.id, toolId, parameters);
   }
 
-  let response = await openai.beta.threads.messages.list(threadId, { run_id: run.id });
+  let response = await getOpenAI().beta.threads.messages.list(threadId, { run_id: run.id });
 
   let responsemessage = response.data[0].content[0].type == 'text' ? response.data[0].content[0].text.value : '';
   let resultmessage = '';
@@ -124,7 +123,7 @@ export async function createMessage(threadId: string, message: string, user_uuid
 
 export async function creteThreads() {
   try {
-    return await openai.beta.threads.create();
+    return await getOpenAI().beta.threads.create();
   } catch (error) {
     return null;
   }
@@ -196,7 +195,8 @@ function removeTextBetweenIndices(text, startIndex, endIndex) {
 }
 
 async function toolOutputs(threadId: string, runId: string, tool_call_id: string, parameters: object) {
-  const stream = await openai.beta.threads.runs.submitToolOutputs(threadId, runId, {
+  const stream = await getOpenAI().beta.threads.runs.submitToolOutputs(runId, {
+    thread_id: threadId,
     tool_outputs: [
       {
         output: JSON.stringify(parameters),
@@ -205,17 +205,16 @@ async function toolOutputs(threadId: string, runId: string, tool_call_id: string
     ],
   });
 
-  console.log(JSON.stringify(stream));
   let status = stream.status;
   while (['in_progress', 'queued'].includes(status)) {
-    let run = await openai.beta.threads.runs.retrieve(threadId, stream.id);
-    console.log('Run status', run.status);
+    let run = await getOpenAI().beta.threads.runs.retrieve(stream.id, { thread_id: threadId });
+
     status = run.status;
     await sleep(1000);
   }
 
-  let response = await openai.beta.threads.messages.list(threadId, { run_id: stream.id });
-  console.log('response', JSON.stringify(response));
+  let response = await getOpenAI().beta.threads.messages.list(threadId, { run_id: stream.id });
+
 
   let responsemessage = response.data[0].content[0].type == 'text' ? response.data[0].content[0].text.value : '';
   let resultmessage = responsemessage.replace(/【.*?】/, '');

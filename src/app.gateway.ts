@@ -1,3 +1,5 @@
+import { secureEmit, registerSocketSessions } from './security/socket-delivery';
+import { BrowserSessions } from './security/browser-sessions';
 import {
   SubscribeMessage,
   ConnectedSocket,
@@ -24,7 +26,7 @@ import { ExitChat } from './message-hendler/exit-chat';
 
 @WebSocketGateway({
   cors: {
-    origin: '*',
+    origin: (process.env.CORS_ORIGINS || 'https://support.jetsim.ru').split(','),
   },
 })
 @Injectable()
@@ -32,6 +34,7 @@ import { ExitChat } from './message-hendler/exit-chat';
 export class SocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private prisma: PrismaService,
+    private readonly sessions: BrowserSessions,
     private jwt: JwtService,
     private operatorService: OperatorMessageHendler,
     private clientService: ClientMessageHendler,
@@ -41,6 +44,8 @@ export class SocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
   ) {}
 
   @WebSocketServer() server: Server;
+
+  afterInit(server: Server) { registerSocketSessions(server, this.sessions, this.prisma); }
 
   async handleConnection(data: Socket) {
     try {
@@ -66,12 +71,14 @@ export class SocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
         });
         await client.join(`user:${user.id}`);
       }
-    } catch (error) {}
+    } catch (error) { data.disconnect(); }
   }
 
   async handleDisconnect(data: Socket) {
     try {
-      let client = await this.jwtVerify(data);
+      // The authenticated identity is retained server-side; expiry must not leave an operator online forever.
+      const client: any = data;
+      client.user = data.data?.principal;
       if (client?.user?.user_id) {
         const sockets = await this.server.in(`operator:${client.user.user_id}`).fetchSockets();
         const hasAnotherConnection = sockets.some((socket) => socket.id !== data.id);
@@ -92,7 +99,7 @@ export class SocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
         });
       }
     } catch (error) {
-      console.log(error);
+
     }
   }
 
@@ -123,11 +130,14 @@ export class SocketGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   private async jwtVerify(client) {
     try {
-      const token = client.handshake.headers.token || client.handshake.auth?.token;
+      const token = client.handshake.auth?.token || client.handshake.headers.token;
       client.user = await this.jwt.verify(token);
+      await this.sessions.validate(client.user);
+      client.data.principal = client.user;
       return client;
     } catch (error) {
-      this.server.to(client.id).emit('exception', { status: 401, message: 'Unauthorized' });
+      client.disconnect(true);
+      secureEmit(this.server, client.id, 'exception', { status: 401, message: 'Unauthorized' });
       return false;
     }
   }

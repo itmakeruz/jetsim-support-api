@@ -108,7 +108,7 @@ export class renderController {
   @ApiConsumes('multipart/form-data')
   @ApiBody({ type: FileUploadDto })
   @ApiOkResponse({ type: Object })
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 20 * 1024 * 1024, files: 1 } }))
   async upload(
     @UploadedFile() file: Express.Multer.File,
     @Body() body: SendFileDto,
@@ -119,7 +119,7 @@ export class renderController {
     if (file?.size > 100000000) {
       throw new BadRequestException(file_size_error[lang]);
     }
-    console.log(file, 'filemannnn');
+
 
     return await this.service.upload(file, body, user, lang);
   }

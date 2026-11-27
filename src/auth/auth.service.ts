@@ -1,3 +1,5 @@
+import { secureEmit } from '../security/socket-delivery';
+import * as bcrypt from 'bcrypt';
 import { BadRequestException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { RegisterDto, UpdateUserDto, loginDto } from './dto';
@@ -25,11 +27,15 @@ export class AuthService {
     });
     if (!user) throw new BadRequestException(auth_error[lang]);
     const md5 = crypto.createHash('md5').update(password).digest('hex');
-    if (md5 != user.password) {
+    const valid = user.password.startsWith('$2') ? await bcrypt.compare(password, user.password) : md5 === user.password;
+    if (!(user as any).enabled || !valid) {
       throw new BadRequestException('Invalid login or Password');
     }
-    await this.socket.server.to(user.socket_id).emit('unautharization', { status: '401', message: 'Unautharization' });
-    const access_token = await this.jwtSign({ user_id: user.id, name: user.first_name });
+    if (!user.password.startsWith('$2')) {
+      user = await this.prisma.operators.update({ where: { id: user.id }, data: { password: await bcrypt.hash(password, 12) } });
+    }
+    await secureEmit(this.socket.server, user.socket_id, 'unautharization', { status: '401', message: 'Unautharization' });
+    const access_token = await this.jwtSign({ user_id: user.id, name: user.first_name, role: user.role });
     return {
       success: true,
       data: {
@@ -44,7 +50,7 @@ export class AuthService {
       where: { AND: { login: login } },
     });
     if (user) throw new BadRequestException(register_error[lang]);
-    const isSignPassword = crypto.createHash('md5').update(password).digest('hex');
+    const isSignPassword = await bcrypt.hash(password, 12);
     user = await this.prisma.operators.create({
       data: { login: login, password: isSignPassword, lang: 'uz' },
     });
@@ -88,7 +94,7 @@ export class AuthService {
       },
       data: {
         login: data?.login ?? operator?.login,
-        password: data?.password ? crypto.createHash('md5').update(data?.password).digest('hex') : operator?.password,
+        password: data?.password ? await bcrypt.hash(data.password, 12) : operator?.password,
       },
     });
     return {

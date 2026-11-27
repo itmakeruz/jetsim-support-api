@@ -1,3 +1,4 @@
+import { secureEmit } from './security/socket-delivery';
 import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import {
@@ -351,7 +352,7 @@ export class AppService {
         ticket_id: newTicket.id,
       };
 
-      this.socket.server.emit(EmitTypes.NOTIFICATION, usersData);
+      secureEmit(this.socket.server, null, EmitTypes.NOTIFICATION, usersData);
 
       await botSendMesssage('sendMessage', {
         chat_id: '-1002461316093',
@@ -416,7 +417,7 @@ export class AppService {
       ticket_id: newTicket.id,
     };
 
-    this.socket.server.emit(EmitTypes.NOTIFICATION, usersData);
+    secureEmit(this.socket.server, null, EmitTypes.NOTIFICATION, usersData);
     return { result: StatusTypes.SUCCESS, data: { id: newTicket.id, name: category.name } };
   }
 
@@ -450,11 +451,11 @@ export class AppService {
     let operatorId: number | null = ticket.operator_id;
     if (isOperator) {
       const claimed = await this.prisma.tickets.updateMany({
-        where: { id: ticket.id, OR: [{ operator_id: null }, { operator_id: client.user_id }] },
-        data: { operator_id: client.user_id },
+        where: { id: ticket.id, deleted: false, ...(client.role === 'SUPER_ADMIN' ? {} : { OR: [{ operator_id: null }, { operator_id: client.user_id }] }) },
+        data: client.role === 'SUPER_ADMIN' ? { updated_at: new Date() } : { operator_id: client.user_id },
       });
       if (!claimed.count) throw new HttpException(ticket_opened_error[lang] || ticket_opened_error.ru, 403);
-      operatorId = client.user_id;
+      operatorId = client.role === 'SUPER_ADMIN' ? ticket.operator_id : client.user_id;
     } else {
       const sender = await this.prisma.users.findUnique({ where: { chat_id: client?.uuid } });
       if (!sender || sender.id !== ticket.user_id) throw new HttpException('Access denied', 403);
@@ -515,7 +516,7 @@ export class AppService {
       data: {
         user_id: ticket.user_id,
         is_answer: isAnswer,
-        operator_id: isAnswer === 1 ? operatorId : null,
+        operator_id: isAnswer === 1 ? client.user_id : null,
         content_type: contentType,
         ticket_id: ticket.id,
         message: newMessage,
@@ -570,13 +571,13 @@ export class AppService {
       }
     }
 
-    this.socket.server.to(`user:${ticket.user_id}`).emit(EmitTypes.NEWMESSAGE, responseData);
-    if (operatorId) this.socket.server.to(`operator:${operatorId}`).emit(EmitTypes.NEWMESSAGE, responseData);
+    secureEmit(this.socket.server, `user:${ticket.user_id}`, EmitTypes.NEWMESSAGE, responseData);
+    if (operatorId) secureEmit(this.socket.server, `operator:${operatorId}`, EmitTypes.NEWMESSAGE, responseData);
 
     await this.ticketHelper.notification(this.socket.server, ticket.id);
     let operators = await this.prisma.operators.findMany({ where: { is_active: true }, select: { id: true } });
     operators.map((operator) => {
-      this.socket.server.to(`operator:${operator.id}`).emit(EmitTypes.NOTIFICATION, {
+      secureEmit(this.socket.server, `operator:${operator.id}`, EmitTypes.NOTIFICATION, {
         id: ticket.user.id,
         chat_id: ticket.user.chat_id,
         name: ticket.user.name,

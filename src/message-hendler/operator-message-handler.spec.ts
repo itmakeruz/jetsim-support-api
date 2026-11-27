@@ -1,7 +1,8 @@
+import { registerSocketSessions } from '../security/socket-delivery';
 import { OperatorMessageHendler } from './operator-message-handler';
 
 describe('OperatorMessageHendler', () => {
-  it('routes a reply to the ticket owner while the operator changes chats', async () => {
+  it.each(['OPERATOR', 'SUPER_ADMIN'])('routes a %s reply to the ticket owner and preserves another assignee', async (role) => {
     const create = jest.fn().mockResolvedValue({
       id: 901,
       created_at: new Date('2026-09-08T09:30:00.000Z'),
@@ -28,7 +29,7 @@ describe('OperatorMessageHendler', () => {
         findUnique: jest.fn().mockResolvedValue({
           id: 77,
           user_id: 44,
-          operator_id: null,
+          operator_id: role === 'SUPER_ADMIN' ? 9 : null,
           user: { action: { is_telegram_user: false } },
         }),
       },
@@ -38,10 +39,12 @@ describe('OperatorMessageHendler', () => {
     };
     const emitted: Array<{ room: string; event: string }> = [];
     const server = {
-      to: jest.fn((room: string) => ({
-        emit: (event: string) => emitted.push({ room, event }),
-      })),
+      in: (room: string) => ({ fetchSockets: async () => [{
+        data: { principal: { user_id: 5, exp: Math.floor(Date.now()/1000)+900 } },
+        emit: (event: string) => emitted.push({ room, event }), disconnect: jest.fn(),
+      }] }),
     };
+    registerSocketSessions(server as any, { validate: jest.fn().mockResolvedValue(undefined) } as any, { tickets: {findUnique: async () => ({ operator_id: 5, user_id: 44 })} });
     const ticketHelper = { notification: jest.fn().mockResolvedValue(undefined) };
     const handler = new OperatorMessageHendler(
       prisma as any,
@@ -50,18 +53,25 @@ describe('OperatorMessageHendler', () => {
     );
     const client = {
       id: 'operator-socket',
-      user: { user_id: 5, name: 'Operator' },
+      user: { user_id: 5, name: 'Operator', role },
       handshake: { headers: {} },
     } as any;
 
     const result = await handler.sendMessage({ ticket_id: 77, message: 'Assalomu alaykum' }, client, server as any);
 
     expect(result).toMatchObject({ ok: true, data: { id: 901, ticket_id: 77 } });
+    const mutation = (tx.tickets.updateMany.mock.calls as any)[0][0];
+    expect(mutation.where.deleted).toBe(false);
+    if (role === 'SUPER_ADMIN') {
+      expect(mutation.data).not.toHaveProperty('operator_id');
+      expect(mutation.where).not.toHaveProperty('OR');
+    } else expect(mutation.data.operator_id).toBe(5);
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ ticket_id: 77, user_id: 44, operator_id: 5 }),
       }),
     );
+    await new Promise(resolve => setImmediate(resolve));
     expect(emitted).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ room: 'operator:5', event: 'newMessage' }),

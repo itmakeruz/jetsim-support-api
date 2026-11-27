@@ -52,6 +52,8 @@ export enum EmitTypes {
 export enum MimeTypes {
   jpeg = 'image/jpeg',
   png = 'image/png',
+  webp = 'image/webp',
+  text = 'text/plain',
   pdf = 'application/pdf',
   docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -68,13 +70,13 @@ export enum MimeTypes {
   aac = 'audio/aac',
 }
 
-export const imageTypes: Array<string> = [MimeTypes.jpeg, MimeTypes.png, MimeTypes.svg];
+export const imageTypes: Array<string> = [MimeTypes.jpeg, MimeTypes.png, MimeTypes.webp];
 
 export const videoTypes: Array<string> = [MimeTypes.mp4, MimeTypes.mpeg, MimeTypes.ogg, MimeTypes.webm, MimeTypes.gpp];
 
 export const audioTypes: Array<string> = [MimeTypes.audioOgg, MimeTypes.audiompeg, MimeTypes.aac];
 
-export const documentTypes: Array<string> = [MimeTypes.pdf, MimeTypes.docx, MimeTypes.xlsx, MimeTypes.xls, MimeTypes.doc];
+export const documentTypes: Array<string> = [MimeTypes.pdf, MimeTypes.text];
 
 export const status_types: Array<string> = [
   StatusTypes.ACTIVE,

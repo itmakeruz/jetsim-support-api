@@ -36,3 +36,5 @@ lerna-debug.log*
 # Envirobles
 .env
 /files
+# Private eSIM QR codes and support attachments
+/private/

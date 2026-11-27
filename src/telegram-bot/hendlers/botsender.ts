@@ -17,7 +17,7 @@ const botSendMesssage = async (event: EventType, options: options): Promise<Tele
     });
     return response?.data?.result;
   } catch (error) {
-    console.log(error);
+
     return error?.response?.data;
   }
 };

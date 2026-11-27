@@ -1,3 +1,4 @@
+import { secureEmit } from '../security/socket-delivery';
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { Server, Socket } from 'socket.io';
@@ -113,8 +114,8 @@ export class ClientMessageHendler {
       is_ready: createdMessage.is_ready,
     };
     await this.ticketHelper.notification(server, ticket.id);
-    server.to(`user:${ticket.user_id}`).emit(EmitTypes.NEWMESSAGE, responseData);
-    if (ticket.operator_id) server.to(`operator:${ticket.operator_id}`).emit(EmitTypes.NEWMESSAGE, responseData);
+    secureEmit(server, `user:${ticket.user_id}`, EmitTypes.NEWMESSAGE, responseData);
+    if (ticket.operator_id) secureEmit(server, `operator:${ticket.operator_id}`, EmitTypes.NEWMESSAGE, responseData);
 
     const notification: UserModel = {
       id: createdMessage.user.id,
@@ -128,7 +129,7 @@ export class ClientMessageHendler {
       push: createdMessage.user.messages.filter((item) => item.is_answer === 0 && !item.is_ready).length,
       ticket_id: ticket.id,
     };
-    server.emit(EmitTypes.NOTIFICATION, notification);
+    secureEmit(server, null, EmitTypes.NOTIFICATION, notification);
 
     if (ticket.category_id === 9 && ticket.last_request_user) {
       const answer = await createAiMessage(ticket.last_request_user, data.message, createdMessage.user.chat_id);
@@ -170,12 +171,12 @@ export class ClientMessageHendler {
       content_type: createdMessage.content_type,
       is_ready: createdMessage.is_ready,
     };
-    server.to(`user:${userData.id}`).emit(EmitTypes.NEWMESSAGE, responseData);
+    secureEmit(server, `user:${userData.id}`, EmitTypes.NEWMESSAGE, responseData);
   }
 
   private emitError(server: Server, socketId: string, message: string) {
     const payload = { status: 403, error: 'Bad Request', message };
-    server.to(socketId).emit(EmitTypes.EXCEOPTION, payload);
+    secureEmit(server, socketId, EmitTypes.EXCEOPTION, payload);
     return { ok: false, error: payload };
   }
 }

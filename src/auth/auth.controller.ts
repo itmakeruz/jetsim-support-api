@@ -20,6 +20,7 @@ export class AuthController {
   }
 
   @Post('signup')
+  @UseGuards(AtGuard)
   @HttpCode(HttpStatus.OK)
   async signup(@Body() body: RegisterDto, @Req() req: Request) {
     let lang = req.headers['accept-language'] || 'ru';
