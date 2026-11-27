@@ -1,3 +1,4 @@
+import { AvatarsController } from './security/avatars.controller';
 import { AttachmentsController } from './security/attachments.controller';
 import { SecurityLimitsModule } from './security/rate-limit';
 import { BrowserSecurityModule } from './security/browser-sessions';
@@ -72,7 +73,7 @@ import { ExitChat } from './message-hendler/exit-chat';
     AuthService,
     ExitChat,
   ],
-  controllers: [AttachmentsController, renderController, OperatorController, AuthController],
+  controllers: [AvatarsController, AttachmentsController, renderController, OperatorController, AuthController],
 })
 export class AppModule {
   constructor(private prisma: PrismaService) {
